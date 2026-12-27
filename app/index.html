@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Project Pulse</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to projects</a>
+
+  <header class="site-header">
+    <h1>Project Pulse</h1>
+    <p class="subtitle">See which projects are active, who owns them, and where help is needed.</p>
+  </header>
+
+  <main class="dashboard" id="main" tabindex="-1">
+    <section class="summary-bar" aria-label="Status overview"></section>
+
+    <section class="project-grid" aria-label="Projects">
+      <ul role="list"></ul>
+    </section>
+
+    <div class="dashboard-message" role="status" aria-live="polite">Loading projects…</div>
+  </main>
+
+  <footer class="site-footer">
+    <p>Project Pulse — data from project-data.json</p>
+  </footer>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var DATA_URL = "project-data.json";
+      var MISSING = "—";
+
+      var STATUS_LABELS = {
+        "on-track": "On track",
+        "at-risk": "At risk",
+        "blocked": "Blocked",
+        "done": "Done"
+      };
+
+      var PRIORITY_LABELS = {
+        "high": "High priority",
+        "medium": "Medium priority",
+        "low": "Low priority"
+      };
+
+      var summaryBar = document.querySelector(".summary-bar");
+      var projectList = document.querySelector(".project-grid ul");
+      var message = document.querySelector(".dashboard-message");
+
+      function textOrMissing(value) {
+        if (typeof value === "string" && value.trim() !== "") {
+          return value.trim();
+        }
+        return MISSING;
+      }
+
+      function normalizeKey(value) {
+        return typeof value === "string" ? value.trim().toLowerCase() : "";
+      }
+
+      function hasOwn(object, key) {
+        return Object.prototype.hasOwnProperty.call(object, key);
+      }
+
+      function describeStatus(rawStatus) {
+        var key = normalizeKey(rawStatus);
+        if (hasOwn(STATUS_LABELS, key)) {
+          return { key: key, label: STATUS_LABELS[key] };
+        }
+        return { key: "unknown", label: textOrMissing(rawStatus) };
+      }
+
+      function describePriority(rawPriority) {
+        var key = normalizeKey(rawPriority);
+        if (hasOwn(PRIORITY_LABELS, key)) {
+          return { key: key, label: PRIORITY_LABELS[key] };
+        }
+        var raw = textOrMissing(rawPriority);
+        return { key: "unknown", label: raw === MISSING ? MISSING : "Priority: " + raw };
+      }
+
+      function createElement(tagName, className, text) {
+        var element = document.createElement(tagName);
+        if (className) {
+          element.className = className;
+        }
+        if (text !== undefined) {
+          element.textContent = text;
+        }
+        return element;
+      }
+
+      function createLabeledParagraph(className, labelText, valueText) {
+        var paragraph = createElement("p", className);
+        paragraph.appendChild(createElement("span", "project-card__label", labelText));
+        paragraph.appendChild(document.createTextNode(" " + valueText));
+        return paragraph;
+      }
+
+      function renderSummary(projects) {
+        var counts = {};
+        Object.keys(STATUS_LABELS).forEach(function (key) {
+          counts[key] = 0;
+        });
+        projects.forEach(function (project) {
+          var status = describeStatus(project && project.status);
+          if (hasOwn(counts, status.key)) {
+            counts[status.key] += 1;
+          }
+        });
+
+        summaryBar.textContent = "";
+        Object.keys(STATUS_LABELS).forEach(function (key) {
+          var item = createElement("div", "summary-item summary-item--" + key);
+          item.appendChild(createElement("span", "summary-item__count", String(counts[key])));
+          item.appendChild(createElement("span", "summary-item__label", STATUS_LABELS[key]));
+          summaryBar.appendChild(item);
+        });
+      }
+
+      function renderProjectCard(project) {
+        var safeProject = project && typeof project === "object" ? project : {};
+        var status = describeStatus(safeProject.status);
+        var priority = describePriority(safeProject.priority);
+
+        var listItem = document.createElement("li");
+        var card = createElement("article", "project-card");
+        card.setAttribute("data-status", status.key);
+        card.setAttribute("data-priority", priority.key);
+
+        card.appendChild(createElement("h2", "project-card__name", textOrMissing(safeProject.name)));
+        card.appendChild(createLabeledParagraph("project-card__owner", "Owner:", textOrMissing(safeProject.owner)));
+
+        var meta = createElement("div", "project-card__meta");
+        var statusBadge = createElement("span", "status-badge status--" + status.key);
+        statusBadge.appendChild(createElement("span", "visually-hidden", "Status: "));
+        statusBadge.appendChild(document.createTextNode(status.label));
+        meta.appendChild(statusBadge);
+        meta.appendChild(createElement("span", "priority-badge priority--" + priority.key, priority.label));
+        card.appendChild(meta);
+
+        card.appendChild(createLabeledParagraph(
+          "project-card__activity",
+          "Recent activity:",
+          textOrMissing(safeProject.recentActivity)
+        ));
+
+        if (typeof safeProject.summary === "string" && safeProject.summary.trim() !== "") {
+          card.appendChild(createElement("p", "project-card__summary", safeProject.summary.trim()));
+        }
+
+        listItem.appendChild(card);
+        return listItem;
+      }
+
+      function showMessage(text, isError) {
+        message.hidden = false;
+        message.textContent = text;
+        message.classList.toggle("dashboard-message--error", Boolean(isError));
+      }
+
+      function hideMessage() {
+        message.textContent = "";
+        message.classList.remove("dashboard-message--error");
+        message.hidden = true;
+      }
+
+      function renderProjects(projects) {
+        renderSummary(projects);
+        projectList.textContent = "";
+
+        if (projects.length === 0) {
+          showMessage("No projects yet. Add one to project-data.json to see it here.", false);
+          return;
+        }
+
+        projects.forEach(function (project) {
+          projectList.appendChild(renderProjectCard(project));
+        });
+        hideMessage();
+      }
+
+      function loadProjects() {
+        showMessage("Loading projects…", false);
+
+        fetch(DATA_URL)
+          .then(function (response) {
+            if (!response.ok) {
+              throw new Error("Request for " + DATA_URL + " failed with HTTP " + response.status + ".");
+            }
+            return response.json();
+          })
+          .then(function (data) {
+            if (!data || !Array.isArray(data.projects)) {
+              throw new Error(DATA_URL + " must contain a top-level \"projects\" array.");
+            }
+            renderProjects(data.projects);
+          })
+          .catch(function (error) {
+            console.error("Project Pulse could not load projects:", error);
+            showMessage(
+              "We couldn't load the projects. " + error.message +
+              " If you opened this file directly (file://), start the \"Run Project Pulse Dashboard\" launch configuration from Run and Debug to serve the app, then reload.",
+              true
+            );
+          });
+      }
+
+      loadProjects();
+    })();
+  </script>
+</body>
+</html>

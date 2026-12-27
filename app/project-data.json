@@ -1,0 +1,51 @@
+{
+  "projects": [
+    {
+      "name": "Contributor Onboarding Guide",
+      "owner": "Mona Lisa",
+      "status": "on-track",
+      "recentActivity": "Merged the first-time setup checklist and added screenshots for Codespaces.",
+      "priority": "high",
+      "summary": "A step-by-step guide that helps new contributors make their first pull request within a day."
+    },
+    {
+      "name": "Docs Search Upgrade",
+      "owner": "Priya Raman",
+      "status": "at-risk",
+      "recentActivity": "Index build time doubled after adding API reference pages; investigating caching.",
+      "priority": "high",
+      "summary": "Faster, typo-tolerant search across all documentation so answers are easier to find."
+    },
+    {
+      "name": "CI Pipeline Migration",
+      "owner": "Diego Alvarez",
+      "status": "blocked",
+      "recentActivity": "Waiting on org admin approval for new self-hosted runner permissions.",
+      "priority": "medium",
+      "summary": "Move builds to GitHub Actions to cut wait times and simplify release automation."
+    },
+    {
+      "name": "Accessibility Audit",
+      "owner": "Sam Okafor",
+      "status": "on-track",
+      "recentActivity": "Fixed color contrast on form inputs and documented keyboard shortcuts.",
+      "priority": "medium",
+      "summary": "Review every page against WCAG 2.2 AA and fix the highest-impact issues first."
+    },
+    {
+      "name": "Release Notes Automation",
+      "owner": "Hana Kim",
+      "status": "done",
+      "recentActivity": "Shipped v1.0; release notes are now generated from pull request labels.",
+      "priority": "low",
+      "summary": "Automatically draft release notes so maintainers spend less time on each release."
+    },
+    {
+      "name": "Community Showcase Page",
+      "owner": "Leo Martins",
+      "status": "at-risk",
+      "recentActivity": "Design review slipped a week; collecting the first ten community submissions.",
+      "priority": "low"
+    }
+  ]
+}
